@@ -1,4 +1,4 @@
-name: Build SIYOMA M-PESA & Call Tracker APKs
+name: Build SIYOMA MPESA TRACKER APKs
 
 on:
   workflow_dispatch:
@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    name: Build SIYOMA Android APKs
+    name: Build SIYOMA MPESA TRACKER Android APKs
     runs-on: ubuntu-22.04
 
     steps:
@@ -96,6 +96,7 @@ jobs:
             exit 1
           fi
 
+          echo ""
           echo "Android SDK verification successful."
 
 
@@ -116,7 +117,8 @@ jobs:
               local DIR
               DIR="$(dirname "$SETTINGS")"
 
-              if [ -f "$DIR/app/build.gradle" ] || [ -f "$DIR/app/build.gradle.kts" ]; then
+              if [ -f "$DIR/app/build.gradle" ] || \
+                 [ -f "$DIR/app/build.gradle.kts" ]; then
                 PROJECT_DIR="$DIR"
                 return 0
               fi
@@ -143,27 +145,26 @@ jobs:
           # Look for a normal Android project first
           # ----------------------------------------------------------
           if find_project "$GITHUB_WORKSPACE"; then
+
             echo "Android project found directly in repository."
 
           else
+
             echo "Android project not found directly."
-            echo "Searching for project ZIP..."
+            echo "Searching for Android project ZIP..."
 
 
             # --------------------------------------------------------
-            # Prefer the repaired project ZIP if present
+            # Prefer a project ZIP with MPESA TRACKER in its name
             # --------------------------------------------------------
             ZIP_FILE=""
 
-            REPAIRED_ZIP="$(find "$GITHUB_WORKSPACE" \
+            ZIP_FILE="$(find "$GITHUB_WORKSPACE" \
               -type f \
-              -iname '*Repaired*Ready*Android*Project*.zip' \
+              -iname '*MPESA*TRACKER*.zip' \
               ! -path '*/.git/*' \
-              -print -quit || true)"
-
-            if [ -n "$REPAIRED_ZIP" ]; then
-              ZIP_FILE="$REPAIRED_ZIP"
-            fi
+              ! -name 'gradle-*.zip' \
+              -print | sort | head -n 1 || true)"
 
 
             # --------------------------------------------------------
@@ -176,18 +177,20 @@ jobs:
                 -iname '*.zip' \
                 ! -name 'gradle-*.zip' \
                 ! -path '*/.git/*' \
-                -print | sort | head -n 1)"
+                -print | sort | head -n 1 || true)"
 
             fi
 
 
             if [ -z "$ZIP_FILE" ]; then
+
               echo "ERROR: No Android project ZIP was found."
 
               echo ""
               echo "Repository files:"
+
               find "$GITHUB_WORKSPACE" \
-                -maxdepth 5 \
+                -maxdepth 6 \
                 -type f \
                 -print
 
@@ -212,7 +215,7 @@ jobs:
 
 
             # --------------------------------------------------------
-            # Locate extracted project
+            # Locate extracted Android project
             # --------------------------------------------------------
             if ! find_project "$GITHUB_WORKSPACE/build-project"; then
 
@@ -220,8 +223,9 @@ jobs:
 
               echo ""
               echo "Extracted files:"
+
               find "$GITHUB_WORKSPACE/build-project" \
-                -maxdepth 8 \
+                -maxdepth 10 \
                 -type f \
                 -print
 
@@ -253,28 +257,37 @@ jobs:
 
           cd "$BUILD_DIR"
 
-          echo "Checking Android project..."
+          echo "Checking SIYOMA MPESA TRACKER Android project..."
 
 
-          if [ ! -f settings.gradle ] && [ ! -f settings.gradle.kts ]; then
+          if [ ! -f settings.gradle ] && \
+             [ ! -f settings.gradle.kts ]; then
+
             echo "ERROR: Gradle settings file is missing."
             exit 1
           fi
 
 
-          if [ ! -f app/build.gradle ] && [ ! -f app/build.gradle.kts ]; then
+          if [ ! -f app/build.gradle ] && \
+             [ ! -f app/build.gradle.kts ]; then
+
             echo "ERROR: App Gradle file is missing."
             exit 1
           fi
 
 
           if [ ! -f app/src/main/AndroidManifest.xml ]; then
+
             echo "ERROR: AndroidManifest.xml is missing."
             exit 1
           fi
 
 
-          if ! find app/src/main -type f \( -name '*.java' -o -name '*.kt' \) -print -quit | grep -q .; then
+          if ! find app/src/main \
+            -type f \
+            \( -name '*.java' -o -name '*.kt' \) \
+            -print -quit | grep -q .; then
+
             echo "ERROR: No Java/Kotlin source files were found."
             exit 1
           fi
@@ -282,12 +295,21 @@ jobs:
 
           echo ""
           echo "Gradle files:"
-          find . -maxdepth 5 -type f \( -name '*.gradle' -o -name '*.gradle.kts' \) -print
+
+          find . \
+            -maxdepth 5 \
+            -type f \
+            \( -name '*.gradle' -o -name '*.gradle.kts' \) \
+            -print
 
 
           echo ""
           echo "Application source files:"
-          find app/src/main -type f \( -name '*.java' -o -name '*.kt' \) -print
+
+          find app/src/main \
+            -type f \
+            \( -name '*.java' -o -name '*.kt' \) \
+            -print
 
 
           echo ""
@@ -295,47 +317,37 @@ jobs:
 
 
       # ============================================================
-      # 8. VERIFY SIYOMA BRANDING
+      # 8. VERIFY SIYOMA MPESA TRACKER BRANDING
       # ============================================================
-      - name: Verify SIYOMA branding
+      - name: Verify SIYOMA MPESA Tracker branding
         shell: bash
         run: |
           set -euo pipefail
 
           cd "$BUILD_DIR"
 
-          LOGO_FOUND=0
-
-          LOGO_1="app/src/main/res/drawable-nodpi/siyoma_mpesa_call_tracker_logo.png"
-          LOGO_2="app/src/main/res/drawable/siyoma_mpesa_call_tracker_logo.png"
-          LOGO_3="branding/SIYOMA-MPESA-Call-Tracker-Approved-Logo.png"
+          APPROVED_LOGO="app/src/main/res/drawable/approved_siyoma_logo.png"
+          APP_ICON="app/src/main/res/drawable/siyoma_icon.png"
+          BACKGROUND="app/src/main/assets/siyoma_city_property_background.jpg"
 
 
-          if [ -f "$LOGO_1" ]; then
-            LOGO_FOUND=1
-            echo "Approved SIYOMA logo found:"
-            echo "$LOGO_1"
-
-          elif [ -f "$LOGO_2" ]; then
-            LOGO_FOUND=1
-            echo "Approved SIYOMA logo found:"
-            echo "$LOGO_2"
-
-          elif [ -f "$LOGO_3" ]; then
-            LOGO_FOUND=1
-            echo "Approved SIYOMA logo found:"
-            echo "$LOGO_3"
-          fi
+          echo "================================================"
+          echo "VERIFYING SIYOMA MPESA TRACKER BRANDING"
+          echo "================================================"
 
 
-          if [ "$LOGO_FOUND" -ne 1 ]; then
+          # ----------------------------------------------------------
+          # Approved SIYOMA logo
+          # ----------------------------------------------------------
+          if [ ! -s "$APPROVED_LOGO" ]; then
 
-            echo "ERROR: Approved SIYOMA logo was not found."
+            echo "ERROR: Approved SIYOMA logo was not found:"
+            echo "$APPROVED_LOGO"
 
             echo ""
             echo "Available image assets:"
 
-            find . \
+            find app/src/main \
               -type f \
               \( \
                 -iname '*.png' \
@@ -349,9 +361,67 @@ jobs:
             exit 1
           fi
 
+          echo "PASS: Approved SIYOMA logo found."
+          echo "$APPROVED_LOGO"
+
+
+          # ----------------------------------------------------------
+          # SIYOMA MPESA Tracker app icon
+          # ----------------------------------------------------------
+          if [ ! -s "$APP_ICON" ]; then
+
+            echo "ERROR: SIYOMA MPESA Tracker app icon was not found:"
+            echo "$APP_ICON"
+
+            exit 1
+          fi
+
+          echo "PASS: SIYOMA MPESA Tracker app icon found."
+          echo "$APP_ICON"
+
+
+          # ----------------------------------------------------------
+          # V3.6 reference background
+          # ----------------------------------------------------------
+          if [ ! -s "$BACKGROUND" ]; then
+
+            echo "ERROR: SIYOMA MPESA Tracker background was not found:"
+            echo "$BACKGROUND"
+
+            exit 1
+          fi
+
+          echo "PASS: V3.6 reference background found."
+          echo "$BACKGROUND"
+
+
+          # ----------------------------------------------------------
+          # Verify file types
+          # ----------------------------------------------------------
+          echo ""
+          echo "Branding file types:"
+
+          file "$APPROVED_LOGO"
+          file "$APP_ICON"
+          file "$BACKGROUND"
+
+
+          # ----------------------------------------------------------
+          # SHA-256 verification
+          # ----------------------------------------------------------
+          echo ""
+          echo "Branding SHA-256 hashes:"
+
+          sha256sum \
+            "$APPROVED_LOGO" \
+            "$APP_ICON" \
+            "$BACKGROUND"
+
 
           echo ""
-          echo "SUCCESS: Approved SIYOMA branding verified."
+          echo "================================================"
+          echo "SIYOMA MPESA TRACKER BRANDING VERIFIED"
+          echo "================================================"
 
 
       # ============================================================
@@ -409,7 +479,8 @@ jobs:
           APK="$(find "$APK_DIR" \
             -type f \
             -name '*.apk' \
-            -print -quit 2>/dev/null || true)"
+            -print -quit \
+            2>/dev/null || true)"
 
 
           if [ -z "$APK" ]; then
@@ -421,7 +492,8 @@ jobs:
 
             find "$BUILD_DIR/app/build/outputs" \
               -type f \
-              -print 2>/dev/null || true
+              -print \
+              2>/dev/null || true
 
             exit 1
           fi
@@ -443,7 +515,7 @@ jobs:
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: SIYOMA-MPESA-Call-Tracker-Debug-APK
+          name: SIYOMA-MPESA-TRACKER-Debug-APK
           path: ${{ env.BUILD_DIR }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 30
@@ -478,7 +550,8 @@ jobs:
           APK="$(find "$APK_DIR" \
             -type f \
             -name '*.apk' \
-            -print -quit 2>/dev/null || true)"
+            -print -quit \
+            2>/dev/null || true)"
 
 
           if [ -z "$APK" ]; then
@@ -490,7 +563,8 @@ jobs:
 
             find "$BUILD_DIR/app/build/outputs" \
               -type f \
-              -print 2>/dev/null || true
+              -print \
+              2>/dev/null || true
 
             exit 1
           fi
@@ -512,7 +586,7 @@ jobs:
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: SIYOMA-MPESA-Call-Tracker-Release-APK
+          name: SIYOMA-MPESA-TRACKER-Release-APK
           path: ${{ env.BUILD_DIR }}/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
@@ -527,12 +601,23 @@ jobs:
         run: |
           echo ""
           echo "======================================================"
-          echo "       SIYOMA M-PESA & CALL TRACKER"
+          echo "             SIYOMA MPESA TRACKER"
           echo "======================================================"
           echo ""
           echo "BUILD COMPLETED SUCCESSFULLY"
           echo ""
           echo "Debug APK:   GENERATED AND UPLOADED"
           echo "Release APK: GENERATED AND UPLOADED"
+          echo ""
+          echo "Android:"
+          echo "  Ubuntu:       22.04"
+          echo "  Java:         17"
+          echo "  Gradle:       8.7"
+          echo "  Android API:  35"
+          echo ""
+          echo "Branding:"
+          echo "  Approved logo: VERIFIED"
+          echo "  App icon:      VERIFIED"
+          echo "  Background:    VERIFIED"
           echo ""
           echo "======================================================"
